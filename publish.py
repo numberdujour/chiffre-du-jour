@@ -1,0 +1,201 @@
+"""Publie les chiffres déposés dans queue/ sur Instagram et X.
+
+Lancé par GitHub Actions. Pour chaque fichier queue/*.json :
+  1. crée le visuel dans published/ et le pousse sur GitHub (Instagram a besoin d'une URL publique) ;
+  2. publie sur Instagram et sur X (une plateforme sans clés est ignorée) ;
+  3. écrit le résultat dans done/ et retire le fichier de queue/.
+
+DRY_RUN=1 : fait tout sauf les appels aux réseaux et le git push.
+"""
+import json
+import os
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+from render import CONFIG, rendre
+
+ICI = Path(__file__).parent
+DRY = os.environ.get("DRY_RUN") == "1"
+TIMEOUT = 60
+
+
+# ---------- textes ----------
+
+def ligne_source(post):
+    s = f"Source : {post['source']}"
+    if post.get("annee"):
+        s += f" ({post['annee']})"
+    return s
+
+
+def legende_instagram(post):
+    morceaux = [f"{post['chiffre']} : {post['phrase']}", "", ligne_source(post)]
+    if post.get("lien"):
+        morceaux.append("Lien de la source dans notre bio et en commentaire.")
+    morceaux += ["", CONFIG.get("hashtags", "")]
+    return "\n".join(morceaux).strip()
+
+
+def texte_x(post):
+    t = f"{post['chiffre']} : {post['phrase']}"
+    return t if len(t) <= 280 else t[:277] + "…"
+
+
+def reponse_x(post):
+    t = ligne_source(post)
+    if post.get("lien"):
+        t += f"\n{post['lien']}"
+    return t[:280]
+
+
+# ---------- git ----------
+
+def git(*args):
+    subprocess.run(["git", *args], cwd=ICI, check=True)
+
+
+def pousser(message):
+    if DRY:
+        print(f"[dry] git commit/push : {message}")
+        return
+    git("add", "-A")
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ICI).returncode != 0:
+        git("commit", "-m", message)
+        git("push")
+
+
+def url_publique(chemin):
+    depot = os.environ.get("GITHUB_REPOSITORY", "proprietaire/depot")
+    branche = os.environ.get("GITHUB_REF_NAME", "main")
+    return f"https://raw.githubusercontent.com/{depot}/{branche}/{chemin.relative_to(ICI).as_posix()}"
+
+
+# ---------- Instagram ----------
+
+def publier_instagram(post, image_url):
+    token = os.environ.get("INSTAGRAM_TOKEN")
+    uid = os.environ.get("INSTAGRAM_USER_ID")
+    if not (token and uid):
+        return {"statut": "ignoré", "raison": "clés Instagram absentes"}
+    if DRY:
+        return {"statut": "dry", "image_url": image_url, "legende": legende_instagram(post)}
+
+    ig = CONFIG["instagram"]
+    base = f"https://{ig['hote_api']}/{ig['version_api']}"
+    r = requests.post(f"{base}/{uid}/media", data={
+        "image_url": image_url, "caption": legende_instagram(post), "access_token": token,
+    }, timeout=TIMEOUT)
+    r.raise_for_status()
+    conteneur = r.json()["id"]
+
+    # Instagram télécharge l'image : on attend qu'il ait fini
+    for _ in range(20):
+        etat = requests.get(f"{base}/{conteneur}", params={
+            "fields": "status_code", "access_token": token}, timeout=TIMEOUT).json()
+        if etat.get("status_code") == "FINISHED":
+            break
+        if etat.get("status_code") == "ERROR":
+            raise RuntimeError(f"Instagram a refusé l'image : {etat}")
+        time.sleep(5)
+
+    r = requests.post(f"{base}/{uid}/media_publish", data={
+        "creation_id": conteneur, "access_token": token}, timeout=TIMEOUT)
+    r.raise_for_status()
+    media_id = r.json()["id"]
+
+    resultat = {"statut": "ok", "id": media_id}
+    if post.get("lien"):
+        # Commentaire avec le lien (non cliquable sur Instagram, mais visible)
+        c = requests.post(f"{base}/{media_id}/comments", data={
+            "message": f"{ligne_source(post)} : {post['lien']}", "access_token": token},
+            timeout=TIMEOUT)
+        resultat["commentaire"] = "ok" if c.ok else f"échec ({c.status_code})"
+    return resultat
+
+
+# ---------- X ----------
+
+def session_x():
+    from requests_oauthlib import OAuth1Session
+    cles = [os.environ.get(k) for k in
+            ("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET")]
+    if not all(cles):
+        return None
+    return OAuth1Session(*cles)
+
+
+def publier_x(post, image):
+    s = session_x()
+    if s is None:
+        return {"statut": "ignoré", "raison": "clés X absentes"}
+    if DRY:
+        return {"statut": "dry", "texte": texte_x(post), "reponse": reponse_x(post)}
+
+    with open(image, "rb") as f:
+        r = s.post("https://api.x.com/2/media/upload",
+                   files={"media": f}, data={"media_category": "tweet_image"}, timeout=TIMEOUT)
+    r.raise_for_status()
+    media_id = r.json()["data"]["id"]
+
+    r = s.post("https://api.x.com/2/tweets", json={
+        "text": texte_x(post), "media": {"media_ids": [media_id]}}, timeout=TIMEOUT)
+    r.raise_for_status()
+    tweet_id = r.json()["data"]["id"]
+
+    resultat = {"statut": "ok", "id": tweet_id}
+    r = s.post("https://api.x.com/2/tweets", json={
+        "text": reponse_x(post), "reply": {"in_reply_to_tweet_id": tweet_id}}, timeout=TIMEOUT)
+    resultat["reponse_source"] = "ok" if r.ok else f"échec ({r.status_code})"
+    return resultat
+
+
+# ---------- boucle principale ----------
+
+def essayer(fonction, *args):
+    try:
+        return fonction(*args)
+    except Exception as e:  # on note l'erreur sans bloquer l'autre réseau
+        detail = getattr(getattr(e, "response", None), "text", "") or ""
+        return {"statut": "erreur", "erreur": f"{e} {detail[:500]}".strip()}
+
+
+def main():
+    fichiers = sorted((ICI / "queue").glob("*.json"))
+    if not fichiers:
+        print("Rien à publier.")
+        return
+
+    # 1. Visuels, poussés d'abord pour avoir une URL publique
+    images = {}
+    for f in fichiers:
+        post = json.loads(f.read_text(encoding="utf-8"))
+        image = ICI / "published" / f"{f.stem}.jpg"
+        rendre(post, image)
+        images[f] = image
+    pousser("Visuels du jour")
+    if not DRY:
+        time.sleep(15)  # laisse le temps à GitHub de servir les images
+
+    # 2. Publication
+    for f in fichiers:
+        post = json.loads(f.read_text(encoding="utf-8"))
+        image = images[f]
+        resultat = dict(post)
+        resultat["instagram"] = essayer(publier_instagram, post, url_publique(image))
+        resultat["x"] = essayer(publier_x, post, image)
+        resultat["traite_le"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        (ICI / "done" / f.name).write_text(
+            json.dumps(resultat, ensure_ascii=False, indent=2), encoding="utf-8")
+        if not DRY:
+            f.unlink()
+        print(json.dumps(resultat, ensure_ascii=False, indent=2))
+
+    pousser("Publication du chiffre du jour")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,15 @@
+{
+  "nom_compte": "LE CHIFFRE DU JOUR",
+  "pseudo": "@lechiffredujour",
+  "couleurs": {
+    "fond": "#0F172A",
+    "chiffre": "#FACC15",
+    "texte": "#F8FAFC",
+    "discret": "#94A3B8"
+  },
+  "hashtags": "#chiffredujour #statistiques #actualite #data",
+  "instagram": {
+    "hote_api": "graph.instagram.com",
+    "version_api": "v21.0"
+  }
+}
