@@ -4,6 +4,7 @@ Usage : python render.py queue/2026-12-05.json sortie.jpg
 """
 import json
 import sys
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -41,17 +42,36 @@ def date_fr(d):
     return f"{d.day} {MOIS[d.month - 1]} {d.year}"
 
 
+def sans_accents(texte):
+    return "".join(ch for ch in unicodedata.normalize("NFD", texte)
+                   if unicodedata.category(ch) != "Mn").lower().strip()
+
+
+def couleur_accent(post, jour):
+    """Couleur du thème s'il est connu, sinon celle du jour de la semaine."""
+    theme = sans_accents(post.get("theme") or "")
+    for nom, couleur in CONFIG["couleurs_themes"].items():
+        if theme.startswith(nom):
+            return couleur
+    return CONFIG["couleurs_jours"][jour.weekday()]
+
+
 def rendre(post, sortie, jour=None):
-    c = CONFIG["couleurs"]
+    jour = jour or date.today()
+    c = dict(CONFIG["couleurs"], chiffre=couleur_accent(post, jour))
     img = Image.new("RGB", (LARGEUR, HAUTEUR), c["fond"])
     d = ImageDraw.Draw(img)
     largeur_utile = LARGEUR - 2 * MARGE
 
-    # En-tête : nom du compte + date
+    # En-tête : nom du compte (+ thème) et date
     entete = police("Inter-Bold.otf", 34)
-    d.text((MARGE, MARGE), CONFIG["nom_compte"], font=entete, fill=c["chiffre"])
-    d.text((MARGE, MARGE + 48), date_fr(jour or date.today()),
+    titre = CONFIG["nom_compte"]
+    if post.get("theme"):
+        titre += f"  ·  {post['theme'].upper()}"
+    d.text((MARGE, MARGE), titre, font=entete, fill=c["chiffre"])
+    d.text((MARGE, MARGE + 48), date_fr(jour),
            font=police("Inter-Regular.otf", 30), fill=c["discret"])
+    d.rectangle((0, 0, LARGEUR, 14), fill=c["chiffre"])
 
     # Le chiffre : le plus grand possible dans la largeur
     chiffre = str(post["chiffre"]).strip()

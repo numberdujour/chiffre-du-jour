@@ -3,10 +3,19 @@
   "pseudo": "@lechiffredujour",
   "couleurs": {
     "fond": "#0F172A",
-    "chiffre": "#FACC15",
     "texte": "#F8FAFC",
     "discret": "#94A3B8"
   },
+  "couleurs_themes": {
+    "societe": "#FACC15",
+    "economie": "#2DD4BF",
+    "sante": "#F87171",
+    "environnement": "#A3E635",
+    "tech": "#60A5FA",
+    "sport": "#FB923C",
+    "culture": "#C084FC"
+  },
+  "couleurs_jours": ["#60A5FA", "#34D399", "#FACC15", "#FB923C", "#F87171", "#C084FC", "#2DD4BF"],
   "hashtags": "#chiffredujour #statistiques #actualite #data",
   "instagram": {
     "hote_api": "graph.instagram.com",
