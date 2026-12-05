@@ -5,5 +5,15 @@
   "source": "CNC",
   "lien": "https://www.cnc.fr/professionnels/communiques-de-presse/avec-plus-de-165-millions-dentree-fin-novembre-la-frequentation-depasse-deja-celle-de-lannee-2025_2711476",
   "annee": "2026",
-  "theme": "Culture"
+  "theme": "Culture",
+  "instagram": {
+    "statut": "ignoré",
+    "raison": "clés Instagram absentes"
+  },
+  "x": {
+    "statut": "ok",
+    "id": "2129277374827016266",
+    "reponse_source": "ok"
+  },
+  "traite_le": "2026-12-05T18:11:01+00:00"
 }
