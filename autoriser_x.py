@@ -47,7 +47,8 @@ def main():
         f"2. Ouvre ce lien, connecté au compte du chiffre du jour : **[Autoriser sur X]({lien})**\n"
         "3. Clique sur **Autoriser l'application**. Tu arrives sur une page « Example Domain ».\n"
         "4. Copie **toute l'adresse** de cette page (elle contient `code=`), colle-la en commentaire ici et clique sur **Comment**.\n\n"
-        "Si ça échoue (trop lent), relance simplement le workflow « Autoriser X ». Ce ticket reste ouvert 15 minutes."
+        "Astuce pour aller vite : sur la page Example Domain, fais **Ctrl+L** puis **Ctrl+C**, passe sur l'onglet du ticket, **Ctrl+V** et **Ctrl+Entrée** pour envoyer.\n\n"
+        "Si ça échoue (trop lent), reclique simplement sur le lien et recommence : le ticket attend 15 minutes."
     )
     r = requests.post(f"{API}/issues", headers=GH, json={"title": "Autoriser X", "body": corps}, timeout=30)
     r.raise_for_status()
@@ -73,10 +74,11 @@ def main():
                 "redirect_uri": REDIRECT, "code_verifier": verifier, "client_id": CLIENT_ID,
             }, auth=(CLIENT_ID, CLIENT_SECRET) if CLIENT_SECRET else None, timeout=30)
             if not r.ok:
-                commenter(numero, f"Échec de l'échange ({r.status_code}) : sans doute plus de 30 secondes. "
-                          "Relance le workflow « Autoriser X » et va un peu plus vite.\n\n```\n"
+                commenter(numero, f"Échec ({r.status_code}) : sans doute plus de 30 secondes. "
+                          "**Pas besoin de relancer** : reclique sur le lien « Autoriser sur X » du ticket "
+                          "et recolle la nouvelle adresse, un peu plus vite. J'attends toujours.\n\n```\n"
                           f"{r.text[:300]}\n```")
-                return 1
+                continue
             jetons = r.json()
             if "media.write" not in jetons.get("scope", ""):
                 commenter(numero, f"Jeton obtenu mais sans media.write (droits : {jetons.get('scope')}).")
