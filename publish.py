@@ -119,7 +119,40 @@ def publier_instagram(post, image_url):
 
 # ---------- X ----------
 
+def enregistrer_secret(nom, valeur):
+    """Enregistre un secret GitHub (le jeton de rafraîchissement X change à chaque usage)."""
+    depot = os.environ.get("GITHUB_REPOSITORY")
+    if not (depot and os.environ.get("GH_TOKEN")):
+        print(f"ATTENTION : impossible d'enregistrer {nom} (GH_PAT absent).")
+        return False
+    r = subprocess.run(["gh", "secret", "set", nom, "--repo", depot, "--body", valeur],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        print(f"ATTENTION : échec de l'enregistrement de {nom} : {r.stderr[:300]}")
+    return r.returncode == 0
+
+
 def session_x():
+    """OAuth 2.0 (apps X récentes) si un jeton de rafraîchissement est fourni,
+    sinon OAuth 1.0a (anciennes apps)."""
+    client_id = os.environ.get("X_CLIENT_ID")
+    client_secret = os.environ.get("X_CLIENT_SECRET")
+    refresh = os.environ.get("X_REFRESH_TOKEN")
+    if client_id and refresh:
+        if DRY:
+            return requests.Session()
+        r = requests.post("https://api.x.com/2/oauth2/token", data={
+            "grant_type": "refresh_token", "refresh_token": refresh, "client_id": client_id,
+        }, auth=(client_id, client_secret) if client_secret else None, timeout=TIMEOUT)
+        r.raise_for_status()
+        jetons = r.json()
+        # X remplace le jeton de rafraîchissement à chaque usage : on garde le nouveau
+        if jetons.get("refresh_token"):
+            enregistrer_secret("X_REFRESH_TOKEN", jetons["refresh_token"])
+        s = requests.Session()
+        s.headers["Authorization"] = f"Bearer {jetons['access_token']}"
+        return s
+
     from requests_oauthlib import OAuth1Session
     cles = [os.environ.get(k) for k in
             ("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET")]
@@ -129,6 +162,8 @@ def session_x():
 
 
 def publier_x(post, image):
+    if DRY and not (os.environ.get("X_REFRESH_TOKEN") or os.environ.get("X_API_KEY")):
+        return {"statut": "ignoré", "raison": "clés X absentes"}
     s = session_x()
     if s is None:
         return {"statut": "ignoré", "raison": "clés X absentes"}
