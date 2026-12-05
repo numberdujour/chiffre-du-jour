@@ -1,10 +1,19 @@
 name: Publier le chiffre du jour
 
+# Publication chaque matin vers 7 h 50, heure de Paris.
+# GitHub compte en UTC et peut avoir quelques minutes de retard :
+# on lance à 7 h 38 (heure d'hiver et heure d'été) et le script
+# ne publie que s'il est 7 h passées à Paris (avant 8 h).
 on:
-  push:
-    paths:
-      - "queue/**"
+  schedule:
+    - cron: "38 6 * * *"   # 7 h 38 à Paris en hiver
+    - cron: "38 5 * * *"   # 7 h 38 à Paris en été
   workflow_dispatch:
+    inputs:
+      forcer:
+        description: "Publier tout de suite, quelle que soit l'heure"
+        type: boolean
+        default: true
 
 concurrency:
   group: publication
@@ -26,7 +35,15 @@ jobs:
         run: |
           git config user.name "chiffre-du-jour-bot"
           git config user.email "actions@users.noreply.github.com"
+      - name: Attendre 7 h 50
+        if: github.event_name == 'schedule'
+        run: |
+          H=$(TZ=Europe/Paris date +%H); M=$(TZ=Europe/Paris date +%M)
+          if [ "$H" != "07" ]; then echo "Pas l'heure à Paris ($H:$M), on ne fait rien."; echo "SAUTER=1" >> $GITHUB_ENV; exit 0; fi
+          ATTENTE=$(( (7*60+50) - (10#$H*60 + 10#$M) ))
+          if [ $ATTENTE -gt 0 ]; then echo "Attente de $ATTENTE min"; sleep $(( ATTENTE * 60 )); fi
       - name: Publier
+        if: env.SAUTER != '1'
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
           INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}

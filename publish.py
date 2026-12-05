@@ -164,7 +164,8 @@ def essayer(fonction, *args):
 
 
 def main():
-    fichiers = sorted((ICI / "queue").glob("*.json"))
+    # Un seul chiffre par jour : le plus ancien de la file
+    fichiers = sorted((ICI / "queue").glob("*.json"))[:1]
     if not fichiers:
         print("Rien à publier.")
         return

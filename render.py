@@ -5,7 +5,8 @@ Usage : python render.py queue/2026-12-05.json sortie.jpg
 import json
 import sys
 import unicodedata
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -57,7 +58,7 @@ def couleur_accent(post, jour):
 
 
 def rendre(post, sortie, jour=None):
-    jour = jour or date.today()
+    jour = jour or datetime.now(ZoneInfo("Europe/Paris")).date()
     c = dict(CONFIG["couleurs"], chiffre=couleur_accent(post, jour))
     img = Image.new("RGB", (LARGEUR, HAUTEUR), c["fond"])
     d = ImageDraw.Draw(img)

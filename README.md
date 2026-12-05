@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | Chaque matin, 5 h 41 | Claude (tâche planifiée « collecte ») | Cherche 4 chiffres récents à la source et les ajoute au tableur en **À vérifier** |
 | Toi, quand tu veux | Toi | Tu relis et passes les bons chiffres en **Publiable** (ou **Rejeté**) |
-| Chaque jour, à l'heure de publication | Claude (tâche planifiée « envoi ») | Prend la ligne **Publiable** la plus ancienne, la dépose dans `queue/`, la passe en **En file** ; le lendemain, la passe en **Publié** ou **Erreur** |
-| Dès qu'un fichier arrive dans `queue/` | GitHub Actions | Crée le visuel, publie sur Instagram et X, écrit le résultat dans `done/` |
+| Chaque soir | Claude (tâche planifiée « préparation ») | Met à jour les statuts de la veille (**Publié** ou **Erreur**), puis prend la ligne **Publiable** la plus ancienne, la dépose dans `queue/` et la passe en **En file** |
+| Chaque matin, 7 h 50 | GitHub Actions | Crée le visuel, publie sur X (et Instagram une fois branché), écrit le résultat dans `done/` |
 | Chaque lundi | GitHub Actions | Renouvelle le jeton Instagram (il expire au bout de 60 jours) |
 
 Statuts du tableur : À vérifier → Publiable → En file → Publié (ou Erreur). Rejeté = écarté.
@@ -18,7 +18,7 @@ Statuts du tableur : À vérifier → Publiable → En file → Publié (ou Erre
 - `publish.py` : publie sur Instagram (API Instagram) et X (API v2). Un réseau sans clés est ignoré, tu peux donc démarrer avec un seul.
 - `config.json` : nom du compte, couleurs, hashtags, version de l'API Instagram.
 - `.github/workflows/` : la publication et le renouvellement du jeton.
-- `tache-envoi.md` : la consigne de la tâche quotidienne d'envoi.
+- `tache-envoi.md` : la consigne de la tâche de préparation du soir.
 
 ## Mise en place (une seule fois)
 
