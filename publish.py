@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import time
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -36,13 +37,35 @@ def legende_instagram(post):
     morceaux = [f"{post['chiffre']} : {post['phrase']}", "", ligne_source(post)]
     if post.get("lien"):
         morceaux.append("Lien de la source dans notre bio et en commentaire.")
-    morceaux += ["", CONFIG.get("hashtags", "")]
+    morceaux += ["", f"{hashtags(post)} {CONFIG.get('hashtags', '')}".strip()]
     return "\n".join(morceaux).strip()
 
 
+def mot_cle(texte):
+    """« Économie » → « economie » ; « réseaux sociaux » → « reseauxsociaux »."""
+    sans = "".join(ch for ch in unicodedata.normalize("NFD", texte)
+                   if unicodedata.category(ch) != "Mn")
+    return "".join(ch for ch in sans.lower() if ch.isalnum())
+
+
+def hashtags(post):
+    """#thème puis les mots-clés de la colonne Hashtags, sans doublon."""
+    mots = [post.get("theme") or ""] + str(post.get("hashtags") or "").replace(",", " ").split()
+    tags = []
+    for m in mots:
+        m = mot_cle(m.lstrip("#"))
+        if m and f"#{m}" not in tags:
+            tags.append(f"#{m}")
+    return " ".join(tags[:4])
+
+
 def texte_x(post):
+    tags = hashtags(post)
     t = f"{post['chiffre']} : {post['phrase']}"
-    return t if len(t) <= 280 else t[:277] + "…"
+    place = 280 - (len(tags) + 2 if tags else 0)
+    if len(t) > place:
+        t = t[:place - 1] + "…"
+    return f"{t}\n\n{tags}" if tags else t
 
 
 def reponse_x(post):
