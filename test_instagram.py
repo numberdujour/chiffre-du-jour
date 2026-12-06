@@ -25,6 +25,17 @@ def appel(methode, chemin, **kw):
         corps = r.text[:300]
     return r.status_code, corps
 
+if token:
+    # Quels comptes Instagram ce jeton peut-il gérer ?
+    res["moi"] = appel("GET", "me", params={"fields": "id,name"})
+    code, comptes = appel("GET", "me/assigned_instagram_accounts",
+                          params={"fields": "id,username"})
+    res["comptes_instagram"] = (code, comptes)
+    if code == 200 and comptes.get("data"):
+        trouve = comptes["data"][0]["id"]
+        res["identifiant_secret_correct"] = (trouve == uid)
+        uid = trouve
+
 if token and uid:
     res["compte"] = appel("GET", uid, params={"fields": "id,username"})
     images = sorted((ICI / "published").glob("*.jpg"))
