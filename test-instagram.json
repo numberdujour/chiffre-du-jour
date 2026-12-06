@@ -1,0 +1,39 @@
+{
+  "api": "https://graph.facebook.com/v24.0",
+  "jeton_present": true,
+  "identifiant_present": true,
+  "moi": [
+    200,
+    {
+      "id": "122093806467582421",
+      "name": "Adnumberdujour"
+    }
+  ],
+  "comptes_instagram": [
+    200,
+    {
+      "data": []
+    }
+  ],
+  "compte": [
+    200,
+    {
+      "id": "17841432855395422",
+      "username": "lechiffreduday"
+    }
+  ],
+  "image": "https://raw.githubusercontent.com/numberdujour/chiffre-du-jour/main/published/2026-12-06.jpg",
+  "conteneur": [
+    200,
+    {
+      "id": "18122621975095180"
+    }
+  ],
+  "etat_conteneur": [
+    200,
+    {
+      "id": "18122621975095180",
+      "status_code": "FINISHED"
+    }
+  ]
+}
