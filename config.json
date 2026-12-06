@@ -18,7 +18,7 @@
   "couleurs_jours": ["#60A5FA", "#34D399", "#FACC15", "#FB923C", "#F87171", "#C084FC", "#2DD4BF"],
   "hashtags": "#chiffredujour #statistiques #actualite #data",
   "instagram": {
-    "hote_api": "graph.instagram.com",
-    "version_api": "v21.0"
+    "hote_api": "graph.facebook.com",
+    "version_api": "v24.0"
   }
 }

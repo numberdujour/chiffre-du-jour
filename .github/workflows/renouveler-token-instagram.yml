@@ -1,9 +1,8 @@
 name: Renouveler le jeton Instagram
 
-# Le jeton Instagram expire au bout de 60 jours : on le renouvelle chaque semaine.
+# Désactivé : le jeton d'utilisateur système (connexion unifiée) n'expire pas.
+# Ce renouvellement ne valait que pour l'ancienne connexion Instagram.
 on:
-  schedule:
-    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 jobs:

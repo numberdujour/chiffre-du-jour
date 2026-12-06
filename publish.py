@@ -109,33 +109,34 @@ def publier_instagram(post, image_url):
 
     ig = CONFIG["instagram"]
     base = f"https://{ig['hote_api']}/{ig['version_api']}"
-    r = requests.post(f"{base}/{uid}/media", data={
-        "image_url": image_url, "caption": legende_instagram(post), "access_token": token,
+    # Jeton dans l'en-tête : il n'apparaît jamais dans une URL ni dans un message d'erreur
+    auth = {"Authorization": f"Bearer {token}"}
+    r = requests.post(f"{base}/{uid}/media", headers=auth, data={
+        "image_url": image_url, "caption": legende_instagram(post),
     }, timeout=TIMEOUT)
     r.raise_for_status()
     conteneur = r.json()["id"]
 
     # Instagram télécharge l'image : on attend qu'il ait fini
     for _ in range(20):
-        etat = requests.get(f"{base}/{conteneur}", params={
-            "fields": "status_code", "access_token": token}, timeout=TIMEOUT).json()
+        etat = requests.get(f"{base}/{conteneur}", headers=auth, params={
+            "fields": "status_code"}, timeout=TIMEOUT).json()
         if etat.get("status_code") == "FINISHED":
             break
         if etat.get("status_code") == "ERROR":
             raise RuntimeError(f"Instagram a refusé l'image : {etat}")
         time.sleep(5)
 
-    r = requests.post(f"{base}/{uid}/media_publish", data={
-        "creation_id": conteneur, "access_token": token}, timeout=TIMEOUT)
+    r = requests.post(f"{base}/{uid}/media_publish", headers=auth, data={
+        "creation_id": conteneur}, timeout=TIMEOUT)
     r.raise_for_status()
     media_id = r.json()["id"]
 
     resultat = {"statut": "ok", "id": media_id}
     if post.get("lien"):
         # Commentaire avec le lien (non cliquable sur Instagram, mais visible)
-        c = requests.post(f"{base}/{media_id}/comments", data={
-            "message": f"{ligne_source(post)} : {post['lien']}", "access_token": token},
-            timeout=TIMEOUT)
+        c = requests.post(f"{base}/{media_id}/comments", headers=auth, data={
+            "message": f"{ligne_source(post)} : {post['lien']}"}, timeout=TIMEOUT)
         resultat["commentaire"] = "ok" if c.ok else f"échec ({c.status_code})"
     return resultat
 
