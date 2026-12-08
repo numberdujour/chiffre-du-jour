@@ -1,0 +1,20 @@
+{
+  "ligne": 5,
+  "chiffre": "24 %",
+  "phrase": "24 % de la consommation finale brute d'énergie en France provenait des énergies renouvelables en 2025, soit 14,7 points de plus qu'en 2005.",
+  "source": "SDES (ministère de la Transition écologique)",
+  "lien": "https://www.statistiques.developpement-durable.gouv.fr/edition-numerique/chiffres-cles-energies-renouvelables/fr/24-objectif-2030-et-situation-actuelle.php",
+  "annee": "2025",
+  "theme": "Environnement",
+  "hashtags": "#energiesrenouvelables #energie",
+  "instagram": {
+    "statut": "erreur",
+    "erreur": "400 Client Error: Bad Request for url: https://graph.facebook.com/v24.0/17841432855395422/media {\"error\":{\"message\":\"API access blocked.\",\"code\":200,\"type\":\"OAuthException\",\"error_subcode\":5258005,\"fbtrace_id\":\"A7thTgjxXjHyiyVWA0VanPR\"}}"
+  },
+  "x": {
+    "statut": "ok",
+    "id": "2130193447541690629",
+    "reponse_source": "ok"
+  },
+  "traite_le": "2026-12-08T06:51:10+00:00"
+}
