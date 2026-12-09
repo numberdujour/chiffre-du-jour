@@ -5,9 +5,12 @@ name: Publier le chiffre du jour
 # on lance à 7 h 38 (heure d'hiver et heure d'été) et le script
 # ne publie que s'il est 7 h passées à Paris (avant 8 h).
 on:
+  # GitHub lance parfois les tâches programmées avec beaucoup de retard, ou pas du tout.
+  # On lance donc toutes les 15 minutes entre 6 h et 11 h (heure de Paris) :
+  # la première exécution après 7 h 20 attend 7 h 50 et publie, les suivantes
+  # ne trouvent plus rien à publier et s'arrêtent tout de suite.
   schedule:
-    - cron: "38 6 * * *"   # 7 h 38 à Paris en hiver
-    - cron: "38 5 * * *"   # 7 h 38 à Paris en été
+    - cron: "*/15 4-10 * * *"
   workflow_dispatch:
     inputs:
       forcer:
@@ -35,13 +38,19 @@ jobs:
         run: |
           git config user.name "chiffre-du-jour-bot"
           git config user.email "actions@users.noreply.github.com"
-      - name: Attendre 7 h 50
+      - name: Vérifier l'heure et la file
         if: github.event_name == 'schedule'
         run: |
-          H=$(TZ=Europe/Paris date +%H); M=$(TZ=Europe/Paris date +%M)
-          if [ "$H" != "07" ]; then echo "Pas l'heure à Paris ($H:$M), on ne fait rien."; echo "SAUTER=1" >> $GITHUB_ENV; exit 0; fi
-          ATTENTE=$(( (7*60+50) - (10#$H*60 + 10#$M) ))
+          H=$((10#$(TZ=Europe/Paris date +%H))); M=$((10#$(TZ=Europe/Paris date +%M)))
+          MAINTENANT=$(( H*60 + M ))
+          AUJOURDHUI=$(TZ=Europe/Paris date +%F)
+          # Un fichier à publier aujourd'hui (ou en retard) ?
+          A_PUBLIER=$(ls queue/*.json 2>/dev/null | while read f; do d=$(basename "$f" .json); [[ "$d" < "$AUJOURDHUI" || "$d" == "$AUJOURDHUI" ]] && echo "$f"; done | head -1)
+          if [ -z "$A_PUBLIER" ]; then echo "Rien à publier aujourd'hui."; echo "SAUTER=1" >> $GITHUB_ENV; exit 0; fi
+          if [ $MAINTENANT -lt $(( 7*60+20 )) ] || [ $MAINTENANT -ge $(( 12*60 )) ]; then echo "Hors créneau ($H:$M)."; echo "SAUTER=1" >> $GITHUB_ENV; exit 0; fi
+          ATTENTE=$(( 7*60+50 - MAINTENANT ))
           if [ $ATTENTE -gt 0 ]; then echo "Attente de $ATTENTE min"; sleep $(( ATTENTE * 60 )); fi
+          git pull -q   # au cas où une autre exécution aurait publié pendant l'attente
       - name: Publier
         if: env.SAUTER != '1'
         env:
@@ -55,4 +64,5 @@ jobs:
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          FORCER: ${{ github.event.inputs.forcer }}
         run: python publish.py

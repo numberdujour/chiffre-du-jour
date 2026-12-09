@@ -13,6 +13,7 @@ import subprocess
 import time
 import unicodedata
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import requests
@@ -223,8 +224,10 @@ def essayer(fonction, *args):
 
 
 def main():
-    # Un seul chiffre par jour : le plus ancien de la file
-    fichiers = sorted((ICI / "queue").glob("*.json"))[:1]
+    # Un seul chiffre par jour : le plus ancien de la file, jamais un chiffre prévu pour demain
+    aujourdhui = datetime.now(ZoneInfo("Europe/Paris")).date().isoformat()
+    fichiers = [f for f in sorted((ICI / "queue").glob("*.json"))
+                if f.stem <= aujourdhui or os.environ.get("FORCER") == "true"][:1]
     if not fichiers:
         print("Rien à publier.")
         return
