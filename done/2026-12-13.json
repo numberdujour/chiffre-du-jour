@@ -6,5 +6,16 @@
   "lien": "https://meteofrance.com/actualites/bilan-climatique-de-lannee-2026-annee-la-plus-chaude-jamais-enregistree-en-france",
   "annee": "2026",
   "theme": "Environnement",
-  "hashtags": "#climat #meteo"
+  "hashtags": "#climat #meteo",
+  "instagram": {
+    "statut": "ok",
+    "id": "18139184677736018",
+    "commentaire": "ok"
+  },
+  "x": {
+    "statut": "ok",
+    "id": "2132021530473189660",
+    "reponse_source": "ok"
+  },
+  "traite_le": "2026-12-13T07:55:19+00:00"
 }
